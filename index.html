@@ -1,0 +1,97 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Brugge Drive</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#ddd}
+#map{height:100vh;width:100vw}
+.hud{position:absolute;z-index:1000;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+.pill{background:#17251f;color:white;padding:12px;border-radius:12px;font-weight:bold}
+.controls{position:absolute;z-index:1000;bottom:25px;right:15px;display:grid;grid-template-columns:60px 60px 60px;gap:7px}
+button{height:60px;border:0;border-radius:15px;background:#17251f;color:white;font-size:25px;touch-action:none}
+.up{grid-column:2}.left{grid-column:1}.down{grid-column:2}.right{grid-column:3}
+.car{font-size:30px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="hud">
+<div class="pill">🚗 BRUGGE DRIVE</div>
+<div class="pill" id="speed">0 km/u</div>
+</div>
+<div class="controls">
+<button class="up" data-k="up">▲</button>
+<button class="left" data-k="left">◀</button>
+<button class="down" data-k="down">▼</button>
+<button class="right" data-k="right">▶</button>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([51.2089,3.2249],17);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+maxZoom:20,attribution:'© OpenStreetMap'
+}).addTo(map);
+
+const places=[
+['Grote Markt',51.2089,3.2249],
+['Belfort',51.2084,3.2247],
+['Burg',51.2083,3.2267],
+['Rozenhoedkaai',51.2076,3.2264],
+['Vismarkt',51.2078,3.2274],
+['Jan van Eyckplein',51.2111,3.2278],
+['Simon Stevinplein',51.2068,3.2244],
+['Onze-Lieve-Vrouwekerk',51.2055,3.2258],
+['Minnewater',51.2029,3.2225],
+['Begijnhof',51.2035,3.2228],
+['Zand',51.2054,3.2189]
+];
+places.forEach(p=>L.marker([p[1],p[2]])
+.addTo(map).bindPopup(p[0]));
+
+let pos=L.latLng(51.2089,3.2249);
+let angle=0,speed=0,keys={};
+const car=L.marker(pos,{icon:L.divIcon({
+className:'car',html:'🚗',iconSize:[35,35],
+iconAnchor:[17,17]})}).addTo(map);
+
+document.querySelectorAll('button').forEach(b=>{
+const k=b.dataset.k;
+b.addEventListener('pointerdown',e=>{
+e.preventDefault();keys[k]=true;
+});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>
+b.addEventListener(ev,()=>keys[k]=false));
+});
+
+let last=performance.now();
+function drive(now){
+let dt=Math.min((now-last)/1000,.05);
+last=now;
+if(keys.up)speed=Math.min(speed+35*dt,55);
+else if(keys.down)speed=Math.max(speed-50*dt,-15);
+else speed*=Math.pow(.985,dt*60);
+
+if(keys.left)angle-=100*dt;
+if(keys.right)angle+=100*dt;
+
+let distance=speed*dt/3.6;
+let rad=angle*Math.PI/180;
+pos=L.latLng(
+pos.lat+distance*Math.cos(rad)/111320,
+pos.lng+distance*Math.sin(rad)/(111320*Math.cos(pos.lat*Math.PI/180))
+);
+car.setLatLng(pos);
+map.panTo(pos,{animate:false});
+document.getElementById('speed').textContent=
+Math.round(Math.abs(speed))+' km/u';
+requestAnimationFrame(drive);
+}
+requestAnimationFrame(drive);
+</script>
+</body>
+</html>
